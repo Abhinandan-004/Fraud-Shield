@@ -85,8 +85,10 @@ async function analyze(text) {
   status("Checking…");
   try {
     const urls = text.match(/https?:\/\/[^\s)>"']+/gi) || [];
+    const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    const sender = emailMatch ? emailMatch[0] : null;
     const [r, links] = await Promise.all([
-      predictEmail(text),
+      predictEmail(text, sender),
       predictUrls(urls).catch(() => ({}))
     ]);
     showResult(r, links);

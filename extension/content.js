@@ -42,7 +42,7 @@
   // ---------------------------------------------------------------
   // 2. Extraction
   // ---------------------------------------------------------------
-  function extractEmail() {
+function extractEmail() {
     const bodies = firstMatch(site.body, true).filter((el) => el.innerText.trim());
     if (!bodies.length) return null;
     const bodyEl = bodies[bodies.length - 1];      // newest message in a thread
@@ -51,7 +51,7 @@
     const sender = senderEl?.getAttribute("email") || senderEl?.innerText.trim() || "";
 
     const text = `Subject: ${subject}\nFrom: ${sender}\n\n${bodyEl.innerText.trim()}`.slice(0, MAX_TEXT);
-    return { kind: "email", content: text, title: subject || "(no subject)", url: location.href, bodyEl };
+    return { kind: "email", content: text, sender, title: subject || "(no subject)", url: location.href, bodyEl };
   }
 
   function extractPage() {

@@ -34,7 +34,7 @@ async function bumpStats(verdict) {
   await chrome.storage.local.set({ stats: s });
 }
 
-async function getResult(kind, content) {
+async function getResult(kind, content, sender = "") {
   if (kind === "url") {
     if (ALLOWLIST.includes(hostOf(content))) {
       return { verdict: "safe", confidence: 1, note: "Trusted site" };
@@ -44,7 +44,9 @@ async function getResult(kind, content) {
     if (hit && Date.now() - hit.ts < CACHE_MS) return hit.result;
   }
   try {
-    const result = kind === "email" ? await predictEmail(content) : await predictUrl(content);
+    const result = kind === "email"
+      ? await predictEmail(content, sender)
+      : await predictUrl(content);
     if (kind === "url") await chrome.storage.session.set({ ["cache:" + content]: { ts: Date.now(), result } });
     return result;
   } catch (err) {
@@ -54,9 +56,9 @@ async function getResult(kind, content) {
 }
 
 async function handleScan(msg, tabId) {
-  const { kind, content, title } = msg;           // kind: "email" | "url"
-  const result = await getResult(kind, content);
-  const saved = { kind, content, title: title || "", url: msg.url || "", ...result, ts: Date.now() };
+  const { kind, content, sender, title } = msg;   // kind: "email" | "url"
+  const result = await getResult(kind, content, sender);
+  const saved = { kind, content, sender: sender || "", title: title || "", url: msg.url || "", ...result, ts: Date.now() };
   await chrome.storage.session.set({ [key(tabId)]: saved });
   await setBadge(tabId, result.verdict);
   if (result.verdict !== "error") await bumpStats(result.verdict);

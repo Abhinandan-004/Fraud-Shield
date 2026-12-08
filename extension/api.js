@@ -29,7 +29,7 @@ export function normalizeVerdict(v) {
   const s = String(v || "").toLowerCase();
   if (["fraud", "phishing", "malicious", "spam", "bad"].includes(s)) return "fraud";
   if (["suspicious", "warning", "maybe"].includes(s)) return "suspicious";
-  if (["safe", "legitimate", "benign", "ham", "good"].includes(s)) return "safe";
+  if (["safe", "legitimate", "benign", "ham", "good", "promotion"].includes(s)) return "safe";
   return "unknown";
 }
 
@@ -37,12 +37,15 @@ function clean(data) {
   return {
     verdict: normalizeVerdict(data.verdict),
     confidence: Number(data.confidence) || 0,
-    note: data.note || ""
+    note: data.note || data.reason || ""
   };
 }
 
-export async function predictEmail(text) {
-  return clean(await post("/predict/email", { text: text.slice(0, MAX_TEXT) }));
+export async function predictEmail(text, sender = null, replyTo = null) {
+  const body = { text: text.slice(0, MAX_TEXT) };
+  if (sender) body.sender = sender;
+  if (replyTo) body.reply_to = replyTo;
+  return clean(await post("/predict/email", body));
 }
 
 export async function predictUrl(url) {
