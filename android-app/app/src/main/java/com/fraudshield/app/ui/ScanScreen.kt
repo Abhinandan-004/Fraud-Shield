@@ -11,9 +11,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fraudshield.app.data.EmailRes
-
+import android.content.ClipboardManager
+import androidx.compose.ui.platform.LocalContext
 @Composable
-fun ScanScreen(vm: ScanVm = viewModel()) {
+fun ScanScreen(vm: ScanVm) {
     Column(
         Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -30,14 +31,30 @@ fun ScanScreen(vm: ScanVm = viewModel()) {
             value = vm.text,
             onValueChange = { vm.text = it },
             label = { Text("Paste email text") },
+            maxLines = 12,
             minLines = 8,
             modifier = Modifier.fillMaxWidth()
         )
-        Button(
-            onClick = vm::scan,
-            enabled = vm.state !is UiState.Loading,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Scan") }
+        val ctx = LocalContext.current
+        val busy = vm.state is UiState.Loading
+
+        Button(onClick = vm::scan, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            Text("Scan")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val cm = ctx.getSystemService(ClipboardManager::class.java)
+                    val t = cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                    if (!t.isNullOrBlank()) vm.load(t)
+                },
+                enabled = !busy,
+                modifier = Modifier.weight(1f)
+            ) { Text("Paste & scan") }
+            OutlinedButton(onClick = vm::clear, modifier = Modifier.weight(1f)) {
+                Text("Clear")
+            }
+        }
 
         when (val s = vm.state) {
             UiState.Idle -> {}
